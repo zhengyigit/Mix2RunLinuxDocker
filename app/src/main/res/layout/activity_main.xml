@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="#FFF5F6F8">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- 标题 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Android Run Docker"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:textColor="#FF1A1C1E"
+            android:gravity="center" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="MIX2 · Linux / Docker / SSH"
+            android:textSize="17sp"
+            android:textColor="#FF6B7280"
+            android:gravity="center"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="16dp" />
+
+        <!-- ==================== 部署模块 ==================== -->
+        <LinearLayout
+            android:id="@+id/deployModule"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="visible">
+
+            <Button
+                android:id="@+id/btnDeploy"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:text="开始部署"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFFFF"
+                android:background="@drawable/btn_primary" />
+
+            <TextView
+                android:id="@+id/tvRootfs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="点「开始部署」自动从清华镜像源下载 rootfs 并安装 Docker / SSH"
+                android:textSize="16sp"
+                android:textColor="#FF6B7280"
+                android:gravity="center"
+                android:layout_marginTop="8dp" />
+
+            <!-- 日志标题栏：左侧标题 + 右上角清空 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="6dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="部署日志"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:textColor="#FF374151" />
+
+                <Button
+                    android:id="@+id/btnClear"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:text="清空"
+                    android:textSize="16sp"
+                    android:textColor="#FF2962FF"
+                    android:background="@drawable/btn_secondary"
+                    android:minWidth="64dp" />
+            </LinearLayout>
+
+            <!-- 日志显示区：固定高度，内部上下滚动，不撑大整个页面 -->
+            <ScrollView
+                android:id="@+id/logScroll"
+                android:layout_width="match_parent"
+                android:layout_height="260dp"
+                android:background="@drawable/log_bg"
+                android:fillViewport="true">
+
+                <TextView
+                    android:id="@+id/tvLog"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="日志将在这里实时显示…"
+                    android:textSize="13sp"
+                    android:textColor="#FF4B5563"
+                    android:typeface="monospace"
+                    android:lineSpacingExtra="2dp"
+                    android:padding="12dp" />
+            </ScrollView>
+        </LinearLayout>
+
+        <!-- ==================== 监控模块 ==================== -->
+        <LinearLayout
+            android:id="@+id/monitorModule"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- 状态标题栏（含实时指示点，无刷新按钮） -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="6dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="运行状态（实时）"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:textColor="#FF374151" />
+
+                <View
+                    android:id="@+id/statusDot"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:background="@drawable/dot_stopped" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/card_bg"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/tvMonitor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="正在检测…"
+                    android:textSize="18sp"
+                    android:textColor="#FF374151"
+                    android:lineSpacingExtra="5dp" />
+            </LinearLayout>
+
+            <!-- 单一操作按钮：启动 / 关闭（文字随状态切换，关闭弹框确认） -->
+            <Button
+                android:id="@+id/btnToggle"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="启动 Linux"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFFFF"
+                android:background="@drawable/btn_primary"
+                android:layout_marginTop="16dp" />
+
+            <!-- 修改主机密码 -->
+            <Button
+                android:id="@+id/btnChangePwd"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:text="修改主机密码"
+                android:textSize="17sp"
+                android:textColor="#FF2962FF"
+                android:background="@drawable/btn_secondary"
+                android:layout_marginTop="10dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="服务被意外停止时会自动检测并更新状态"
+                android:textSize="15sp"
+                android:textColor="#FF9CA3AF"
+                android:gravity="center"
+                android:layout_marginTop="10dp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

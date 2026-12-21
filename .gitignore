@@ -1,0 +1,17 @@
+# 本地 SDK 路径
+local.properties
+# 编译产物
+build/
+.gradle/
+# 第三方 jar（体积较大，请自行下载 org.tukaani:xz:1.9 放入 app/libs/）
+*.jar
+# APK 产物
+*.apk
+# 大体积固件/镜像（见 D:/Mix2RunLinuxDocker/）
+*.img
+*.zip
+*.tar.xz
+*.tar.gz
+# Python 缓存
+*.pyc
+__pycache__/

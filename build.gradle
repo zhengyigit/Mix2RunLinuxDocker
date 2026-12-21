@@ -1,0 +1,9 @@
+// Trierarch Deploy — 一键部署 Android 应用
+// 零第三方依赖，纯 Java
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
+}

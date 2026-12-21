@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.trierarch.deploy'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.trierarch.deploy'
+        minSdk 23
+        targetSdk 35
+        versionCode 14
+        versionName '3.2'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // 用 SDK 自带 debug keystore 签名，用户自用无需正式签名
+            signingConfig signingConfigs.debug
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    // rootfs 从镜像源下载，不内置；保留 noCompress 供未来扩展
+    androidResources {
+        noCompress 'tar', 'img'
+    }
+}
+
+// 纯 Java XZ 解码库（解压镜像站下载的 rootfs.tar.xz，114KB）
+dependencies {
+    implementation files('libs/xz-1.9.jar')
+}

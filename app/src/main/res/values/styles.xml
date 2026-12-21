@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#FF2962FF</item>
+        <item name="android:windowBackground">#FFF5F6F8</item>
+        <!-- 状态栏浅色背景 + 深色图标文字，避免白字与浅色背景重合看不清 -->
+        <item name="android:statusBarColor">#FFF5F6F8</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <!-- 统一圆角弹框：透明窗口背景，由 dialog_view 自定义圆角卡片承载 -->
+    <style name="AppDialog" parent="android:Theme.Material.Light.Dialog">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowMinWidthMajor">85%</item>
+        <item name="android:windowMinWidthMinor">85%</item>
+        <item name="android:colorAccent">#FF2962FF</item>
+    </style>
+</resources>
