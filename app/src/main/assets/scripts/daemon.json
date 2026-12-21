@@ -1,1 +1,1 @@
-{"storage-driver":"vfs","registry-mirrors":["https://docker.1ms.run","https://docker.m.daocloud.io"],"iptables":false,"bridge":"none"}
+{"storage-driver":"vfs","registry-mirrors":["https://docker.1ms.run","https://docker.m.daocloud.io"],"iptables":true,"bridge":"docker0","ip-forward":true,"ip-masq":true}

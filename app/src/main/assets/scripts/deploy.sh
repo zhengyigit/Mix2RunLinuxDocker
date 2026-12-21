@@ -93,6 +93,21 @@ log "[5/10] 配置 Docker"
 mkdir -p "$R/etc/docker"
 cp "$ASSETS/daemon.json" "$R/etc/docker/daemon.json"
 
+# ---------- [5.5] iptables 兼容 wrapper（4.4 内核 + Debian iptables ABI 不匹配） ----------
+# Debian 的 iptables 1.8.11 与本机 4.4 Android 内核 ABI 不兼容：能读表、能写 nat，
+# 但写 filter 表报 "No chain/target/match by that name"，dockerd 建 DOCKER 链失败。
+# Android 系统自带 iptables 1.8.10 可正常写 filter 表（netd 即用其建 fw_ 链）。
+# 因此在 /usr/local/sbin 放同名 wrapper，跳出 chroot 调用 /system/bin/iptables，
+# Docker 通过 PATH 命中 wrapper，从而拿到可用的 iptables（bridge/端口映射依赖此）。
+log "[5.5/10] 安装 iptables 兼容 wrapper"
+mkdir -p "$R/usr/local/sbin"
+for cmd in iptables iptables-restore iptables-save ip6tables ip6tables-restore ip6tables-save; do
+  printf '#!/bin/sh\nexec nsenter -t 1 -m -- /system/bin/%s "$@"\n' "$cmd" > "$R/usr/local/sbin/$cmd"
+  chmod 755 "$R/usr/local/sbin/$cmd"
+done
+chroot "$R" $E /bin/sh -c 'iptables --version' >>"$LOG" 2>&1
+log "  iptables wrapper 已安装"
+
 # ---------- [6] runc 兼容补丁（4.4 内核 IPC/netns BUG） ----------
 log "[6/10] 安装 runc 兼容补丁"
 if [ -f "$R/usr/sbin/runc" ] && [ ! -f "$R/usr/sbin/runc.real" ]; then

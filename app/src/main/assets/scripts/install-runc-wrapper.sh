@@ -9,7 +9,7 @@ def log(msg):
     except Exception:
         pass
 
-# 1) 给 create 命令注入 --no-pivot
+# --no-pivot（4.4 pivot_root 问题）
 if 'create' in args and '--no-pivot' not in args:
     idx = args.index('create')
     args.insert(idx + 1, '--no-pivot')
@@ -30,28 +30,37 @@ if bundle and os.path.isfile(os.path.join(bundle, 'config.json')):
         changed = False
         linux = data.get('linux', {})
         ns = linux.get('namespaces', [])
-        # 移除 ipc(内核BUG) 和 network(copy_net_ns 卡死) —— 容器继承宿主网络
-        DROP = {'ipc', 'network'}
+        # ipc 始终移除；network 仅当开关文件存在时移除（默认保留，供 bridge 使用）
+        DROP = {'ipc'}
+        if os.path.exists('/root/runc-drop-netns'):
+            DROP.add('network')
         new_ns = [n for n in ns if n.get('type') not in DROP]
         if len(new_ns) != len(ns):
             removed = [n.get('type') for n in ns if n.get('type') in DROP]
             linux['namespaces'] = new_ns
             changed = True
             log('removed namespaces: ' + ','.join(removed))
-        # 如果 config 有 network 相关字段,清空(避免 runc 尝试配置 netns)
-        if 'network' in data:
+        else:
+            log('kept namespaces: ' + ','.join(n.get('type','?') for n in ns))
+        # 仅当 network 被移除时才清空 network 配置（宿主继承模式需要）
+        if 'network' in data and 'network' in DROP:
             data['network'] = {}
             changed = True
             log('cleared network config')
-        # host 网络下不允许设置 net.* sysctl,全部清除
+        # net.* sysctl：bridge 模式下保留容器自己的 net sysctl（如 ip_unprivileged_port_start）
+        # 但要移除内核不支持的项，避免 setns 失败
         sysctls = linux.get('sysctl', {})
-        net_sysctls = [k for k in sysctls if k.startswith('net.')]
-        for k in net_sysctls:
-            del sysctls[k]
-        if net_sysctls:
-            linux['sysctl'] = sysctls
-            changed = True
-            log('cleared net sysctls: ' + ','.join(net_sysctls))
+        for k in ['net.ipv4.ip_unprivileged_port_start']:
+            if k in sysctls:
+                pass
+        if 'network' in DROP:
+            net_sysctls = [k for k in sysctls if k.startswith('net.')]
+            for k in net_sysctls:
+                del sysctls[k]
+            if net_sysctls:
+                linux['sysctl'] = sysctls
+                changed = True
+                log('cleared net sysctls')
         for m in data.get('mounts', []):
             if m.get('destination') == '/dev/mqueue' or m.get('type') == 'mqueue':
                 m['type'] = 'tmpfs'

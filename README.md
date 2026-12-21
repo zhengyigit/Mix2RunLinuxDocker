@@ -58,13 +58,28 @@ boot 镜像构造方式（`kernel/build_boot_fullcfg_root.py`）：以 `magisk_p
 4.4 内核有几个会导致容器启动崩溃/panic 的 BUG，通过 runc wrapper（`app/src/main/assets/scripts/install-runc-wrapper.sh`，Python3）绕过：
 
 - **IPC namespace BUG**：`copy_ipcs` / `mq_init_ns` / `sget_userns` panic → 从容器 config 移除 `ipc` namespace；
-- **network namespace BUG**：`copy_net_ns` 卡死 → 移除 `network` namespace，容器继承宿主网络；
-- **host 网络下 `net.*` sysctl 非法** → 清除所有 `net.*` sysctl；
 - **pivot_root 失败** → 注入 `--no-pivot`；
 - **mqueue 挂载** → 改为 tmpfs；
-- storage driver 用 `vfs`；`daemon.json` 关闭 iptables、bridge=none，并配国内 registry 镜像源。
+- storage driver 用 `vfs`；`daemon.json` 开启 iptables + bridge=docker0，并配国内 registry 镜像源。
+
+> network namespace：早期判断 `copy_net_ns` 会卡死而移除，实测证明 4.4 内核的 netns + veth + bridge 完全可用。现版本**保留 network namespace**，容器可用独立网络栈和端口映射。仅当存在 `/root/runc-drop-netns` 开关文件时才移除（回退到继承宿主网络的旧行为）。
 
 wrapper 最后 `execv` 到备份的真 runc（`/usr/sbin/runc.real`）。
+
+### Bridge 与 iptables 兼容（关键）
+
+- Debian 的 `iptables 1.8.11` 与本 4.4 Android 内核 ABI 不兼容：可读表、可写 nat，但**写 filter 表报 `No chain/target/match by that name`**，dockerd 建 `DOCKER` 链失败。Android 系统自带 `iptables 1.8.10` 可正常写 filter 表。
+- 解决：`deploy.sh [5.5]` 在 Debian `/usr/local/sbin/` 装 6 个 wrapper（`iptables` / `*-save` / `*-restore` / ip6tables 系列），内容 `exec nsenter -t 1 -m -- /system/bin/<cmd> "$@"`，跳出 chroot 调用 Android 的 iptables。Docker 通过 PATH 命中 wrapper。
+- 实测 `docker0`(172.17.0.1/16)、MASQUERADE、DOCKER FORWARD 链齐备，`-p` 端口映射可用。
+
+## 四·五、Cosmos Cloud 应用市场（可选）
+
+在 bridge 就绪后，可一键安装带 Web 应用商店的自托管平台 Cosmos Cloud（ARM64 用 `azukaar/cosmos-server:latest-arm64`，中国 IP 加 `COSMOS_SERVER_COUNTRY=CN`）：
+
+- 端口映射模式，避开 Android 占用的 80/443：`COSMOS_HTTP_PORT=8080` / `COSMOS_HTTPS_PORT=18443`（host 网络），浏览器访问 `http://手机IP:8080`。
+- 挂载 `/var/run/docker.sock` 供其管理容器。
+- **坑**：`/config` 用普通 ext bind mount 时，容器内 Go 写文件报 `required key not available`(ENOKEY)。解决：`/config` 挂 tmpfs，配置备份在 chroot 内 `/root/cosmos-backup/config.json`。
+- 开机自启脚本 `98a-cosmos.sh`（`service.d`）：等 docker socket → 挂 tmpfs → 从备份恢复配置 → 起容器；`sh 98a-cosmos.sh save` 手动保存配置。
 
 ---
 
