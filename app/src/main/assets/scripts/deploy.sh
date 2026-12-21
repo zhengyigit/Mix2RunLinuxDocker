@@ -151,6 +151,7 @@ mkdir -p "$R/run/systemd/system"
 mkdir -p /data/adb/service.d
 cp "$ASSETS/98-linux-services.sh" /data/adb/service.d/98-linux-services.sh
 cp "$ASSETS/99-wifi-adb.sh"      /data/adb/service.d/99-wifi-adb.sh
+cp "$ASSETS/98b-portainer.sh"    /data/adb/service.d/98b-portainer.sh
 chmod 755 /data/adb/service.d/*.sh
 cp "$ASSETS/start-docker.sh" /data/local/tmp/start-docker.sh
 chmod 755 /data/local/tmp/start-docker.sh
@@ -183,5 +184,8 @@ sleep 2
 netstat -tlnp 2>/dev/null | grep -q ':2222' && log "  sshd 2222 OK" || log "  WARN sshd 未监听"
 log "  docker: $(chroot "$R" $E /usr/bin/docker version --format '{{.Server.Version}}' 2>/dev/null || echo FAIL)"
 log "  8核: $(cat /dev/cpuset/foreground/cpus 2>/dev/null)"
+# 预拉 Portainer 镜像（部署阶段网络就绪，避免开机时网络认证未完成导致拉取失败）
+log "  预拉 Portainer 镜像..."
+chroot "$R" $E /usr/bin/docker pull portainer/portainer-ce:latest >/dev/null 2>&1 && log "  Portainer 镜像 OK" || log "  WARN Portainer 镜像拉取失败（可开机后重试）"
 log "===== DEPLOY DONE $(date) ====="
 echo "DEPLOY_OK"

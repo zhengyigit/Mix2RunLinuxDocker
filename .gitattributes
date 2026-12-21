@@ -1,0 +1,4 @@
+# Shell 脚本在设备上运行，必须保持 LF（CRLF 会导致 #!/bin/sh\r 执行失败）
+*.sh text eol=lf
+*.py text eol=lf
+*.json text eol=lf

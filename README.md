@@ -72,14 +72,17 @@ wrapper 最后 `execv` 到备份的真 runc（`/usr/sbin/runc.real`）。
 - 解决：`deploy.sh [5.5]` 在 Debian `/usr/local/sbin/` 装 6 个 wrapper（`iptables` / `*-save` / `*-restore` / ip6tables 系列），内容 `exec nsenter -t 1 -m -- /system/bin/<cmd> "$@"`，跳出 chroot 调用 Android 的 iptables。Docker 通过 PATH 命中 wrapper。
 - 实测 `docker0`(172.17.0.1/16)、MASQUERADE、DOCKER FORWARD 链齐备，`-p` 端口映射可用。
 
-## 四·五、Cosmos Cloud 应用市场（可选）
+## 四·五、服务器面板：Portainer CE（可选）
 
-在 bridge 就绪后，可一键安装带 Web 应用商店的自托管平台 Cosmos Cloud（ARM64 用 `azukaar/cosmos-server:latest-arm64`，中国 IP 加 `COSMOS_SERVER_COUNTRY=CN`）：
+在 bridge 就绪后，可一键安装 Docker 可视化面板 Portainer CE（ARM64 用 `portainer/portainer-ce:latest`，约 41MB、空闲内存 ~18MB、单容器 + 内嵌 BoltDB，无外部数据库依赖）：
 
-- 端口映射模式，避开 Android 占用的 80/443：`COSMOS_HTTP_PORT=8080` / `COSMOS_HTTPS_PORT=18443`（host 网络），浏览器访问 `http://手机IP:8080`。
-- 挂载 `/var/run/docker.sock` 供其管理容器。
-- **坑**：`/config` 用普通 ext bind mount 时，容器内 Go 写文件报 `required key not available`(ENOKEY)。解决：`/config` 挂 tmpfs，配置备份在 chroot 内 `/root/cosmos-backup/config.json`。
-- 开机自启脚本 `98a-cosmos.sh`（`service.d`）：等 docker socket → 挂 tmpfs → 从备份恢复配置 → 起容器；`sh 98a-cosmos.sh save` 手动保存配置。
+- 浏览器访问 `http://手机IP:9000`（host 网络，避开 Android 占用的 80/443）。
+- 账号 `admin` / 密码 `Admin@123456`（Portainer 强制密码复杂度，至少 8 位含大小写+数字+特殊字符）。
+- **坑 1**：Portainer 极简镜像内没有 `/var/run` 目录，vfs 下 bind-mount socket 到 `/var/run/docker.sock` 会报 `make parent dir ... no such file or directory`。解决：socket 挂到根目录 `/docker.sock`，并加 `-e DOCKER_HOST=unix:///docker.sock`。
+- **坑 2**：`/data` 用普通 ext bind mount 时，容器内写 BoltDB 报 `required key not available`(ENOKEY)。解决：`/data` 挂 tmpfs（`/var/lib/portainer-data`），配置备份在 chroot 内 `/root/portainer-backup/`（data 分区持久化）。
+- 首次启动日志打印 setup token，用它 `POST /api/users/admin/init`（`X-Setup-Token` 头）建管理员；本地 endpoint 用 multipart `POST /api/endpoints`（`Name=local` + `EndpointCreationType=1` + `URL=unix:///docker.sock`）添加。
+- 开机自启脚本 `98b-portainer.sh`（`service.d`）：等 docker socket → 挂 tmpfs → 从备份恢复配置 → 起容器；`sh 98b-portainer.sh save` 手动保存配置。
+- 已放弃 Cosmos Cloud：其 MongoDB 容器在本机 4.4 内核 + FBE 下反复 ENOKEY，setup 向导卡在数据库创建阶段，维护成本高；Portainer 单容器无数据库依赖更稳。
 
 ---
 
