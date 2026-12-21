@@ -34,6 +34,10 @@ mount -t tmpfs tmpfs "$R/dev/shm" 2>>"$LOG" || log "shm FAILED"
 mount -t tmpfs tmpfs "$R/run" 2>>"$LOG" || log "run FAILED"
 mount -t tmpfs tmpfs "$R/tmp" 2>>"$LOG" || log "tmp FAILED"
 
+# ---------- ServerBox systemd 探测标志（/run 刚重挂为 tmpfs，必须重建） ----------
+mkdir -p "$R/run/systemd/system" "$R/run/sshd" 2>>"$LOG"
+chmod 755 "$R/run/sshd" 2>>"$LOG"
+
 # ---------- cgroup ----------
 mount -t tmpfs tmpfs "$R/sys/fs/cgroup" 2>>"$LOG" || log "cgroup root FAILED"
 for ctrl in memory cpu cpuset blkio devices freezer; do

@@ -121,6 +121,9 @@ PermitRootLogin yes
 PasswordAuthentication yes
 PubkeyAuthentication yes
 UsePAM no
+# 关键：ServerBox 用非交互 sh -c 探测 systemd，PATH 默认继承 Android PATH，
+# 找不到 /usr/local/bin/systemctl 兼容层导致误判 sysvinit。SetEnv 强制注入正确 PATH。
+SetEnv PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 EOF
 # 通过统一密码入口设置默认密码（写明文镜像 + chpasswd，供 App 弹框显示当前密码）
 sh "$ASSETS/ssh-passwd.sh" init 2>>"$LOG"
