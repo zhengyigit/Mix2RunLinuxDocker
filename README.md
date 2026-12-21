@@ -72,21 +72,22 @@ wrapper 最后 `execv` 到备份的真 runc（`/usr/sbin/runc.real`）。
 - 解决：`deploy.sh [5.5]` 在 Debian `/usr/local/sbin/` 装 6 个 wrapper（`iptables` / `*-save` / `*-restore` / ip6tables 系列），内容 `exec nsenter -t 1 -m -- /system/bin/<cmd> "$@"`，跳出 chroot 调用 Android 的 iptables。Docker 通过 PATH 命中 wrapper。
 - 实测 `docker0`(172.17.0.1/16)、MASQUERADE、DOCKER FORWARD 链齐备，`-p` 端口映射可用。
 
-## 四·五、服务器面板：Portainer CE（可选）
+## 四·五、服务器面板：1Panel（国产中文，可选）
 
-在 bridge 就绪后，可一键安装 Docker 可视化面板 Portainer CE（ARM64 用 `portainer/portainer-ce:latest`，约 41MB、空闲内存 ~18MB、单容器 + 内嵌 BoltDB，无外部数据库依赖）：
+在 bridge 就绪后，可一键安装国产中文服务器面板 1Panel v2.6.1（Go 二进制，`1panel-core` + `1panel-agent` 双进程，不依赖 Docker，占用低）：
 
-- 浏览器访问 `http://手机IP:9000`（host 网络，避开 Android 占用的 80/443）。
-- 账号 `admin` / 密码 `Admin@123456`（Portainer 强制密码复杂度，至少 8 位含大小写+数字+特殊字符）。
-- **坑 1**：Portainer 极简镜像内没有 `/var/run` 目录，vfs 下 bind-mount socket 到 `/var/run/docker.sock` 会报 `make parent dir ... no such file or directory`。解决：socket 挂到根目录 `/docker.sock`，并加 `-e DOCKER_HOST=unix:///docker.sock`。
-- **坑 2**：`/data` 用普通 ext bind mount 时，容器内写 BoltDB 报 `required key not available`(ENOKEY)。解决：`/data` 挂 tmpfs（`/var/lib/portainer-data`），配置备份在 chroot 内 `/root/portainer-backup/`（data 分区持久化）。
-- 首次启动日志打印 setup token，用它 `POST /api/users/admin/init`（`X-Setup-Token` 头）建管理员；本地 endpoint 用 multipart `POST /api/endpoints`（`Name=local` + `EndpointCreationType=1` + `URL=unix:///docker.sock`）添加。
-- 开机自启脚本 `98b-portainer.sh`（`service.d`）：等 docker socket → 挂 tmpfs → 从备份恢复配置 → 起容器；`sh 98b-portainer.sh save` 手动保存配置。
-- 已放弃 Cosmos Cloud：其 MongoDB 容器在本机 4.4 内核 + FBE 下反复 ENOKEY，setup 向导卡在数据库创建阶段，维护成本高；Portainer 单容器无数据库依赖更稳。
+- 浏览器访问 `http://手机IP:18080/panel`（避开 Android 占用的 80/443）。
+- 账号 `admin` / 密码 `Admin@123456`（中文界面，`1pctl` 中 `LANGUAGE=zh`）。
+- 登录需输入页面图片验证码，API 登录会被验证码拦截（`ErrCaptchaCode`），请在浏览器手动登录。
+- **坑 1**：`/opt/1panel` 用普通 ext bind mount 时，数据库写入报 `required key not available`(ENOKEY)。解决：数据目录挂 tmpfs，配置备份在 chroot 内 `/root/1panel-backup/`（data 分区持久化）。
+- **坑 2**：`1panel-agent` 比 `core` 先启动会 panic（`stat /etc/1panel/.1panel: no such file or directory`）。解决：`98c-1panel.sh` 先启动 core，等 `/etc/1panel/.1panel` 出现后再启动 agent。
+- **坑 3**：chroot 内调用 `1pctl` 报 `command not found`，因 `/usr/bin` 缺少软链。脚本安装时已建立 `/usr/bin/1panel*`、`/usr/bin/1pctl` 软链。
+- 开机自启脚本 `98c-1panel.sh`（`service.d`）：检测二进制缺失则从 1Panel 资源站在线下载 arm64 离线包（约 68MB，**不内置进 APK**）→ 挂 tmpfs → 从备份恢复配置 → 依次启动 core/agent；`sh 98c-1panel.sh save` 手动保存配置。
+- 已放弃 Cosmos Cloud（MongoDB 在本机 4.4 内核 + FBE 下反复 ENOKEY，setup 卡在数据库创建）与 Portainer CE（英文界面不符合需求），1Panel 为中文面板最终方案。
 
 ---
 
-## 五、一键部署 APK（v3.2）
+## 五、一键部署 APK（v3.3）
 
 包名 `com.trierarch.deploy`，桌面名称「Docker」。设计原则：**极小体积**（约 100KB），只内置脚本，不内置任何大文件。
 
@@ -148,17 +149,18 @@ wrapper 最后 `execv` 到备份的真 runc（`/usr/sbin/runc.real`）。
 
 ```
 .
-├── app/                                  # Android 部署器 App 源码（v3.2）
+├── app/                                  # Android 部署器 App 源码（v3.3）
 │   ├── build.gradle / settings.gradle / gradle.properties
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       ├── java/com/trierarch/deploy/MainActivity.java
 │       ├── res/                          # 布局、drawable、Docker 图标、values
-│       └── assets/scripts/               # 11 个部署/运维脚本
+│       └── assets/scripts/               # 12 个部署/运维脚本
 │           ├── deploy.sh                 # 核心一键部署（10 步）
 │           ├── start-linux.sh / stop-linux.sh / linux-supervise.sh
 │           ├── start-docker.sh / ssh-passwd.sh
 │           ├── 98-linux-services.sh / 99-wifi-adb.sh
+│           ├── 98c-1panel.sh              # 国产中文面板 1Panel 自启/在线安装
 │           ├── systemctl-compat.sh / install-runc-wrapper.sh / daemon.json
 ├── kernel/                               # 内核编译配置与 boot 构造脚本
 │   ├── workflow_lineage_fullcfg.yml      # GitHub Actions 编译 workflow
